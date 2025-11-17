@@ -1,0 +1,52 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/sinuca_manager/nextjs_space/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model Player {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relações para partidas
+  wonMatches  Match[] @relation("WinnerMatches")
+  lostMatches Match[] @relation("LoserMatches")
+  queueEntry  Queue?
+
+  @@map("players")
+}
+
+model Match {
+  id        String   @id @default(cuid())
+  winnerId  String
+  loserId   String
+  isGato    Boolean  @default(false) // true se vencedor ganhou sem adversário marcar
+  playedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  // Relações
+  winner Player @relation("WinnerMatches", fields: [winnerId], references: [id])
+  loser  Player @relation("LoserMatches", fields: [loserId], references: [id])
+
+  @@map("matches")
+}
+
+model Queue {
+  id        String   @id @default(cuid())
+  playerId  String   @unique
+  position  Int      @unique // posição na fila (1, 2, 3...)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relação
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@map("queue")
+}
